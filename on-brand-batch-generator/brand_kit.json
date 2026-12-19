@@ -1,0 +1,20 @@
+{
+  "brand_name": "NORTHSTAR STUDIO",
+  "tagline": "Systematic Brand Production",
+  "palette": {
+    "primary": "#0F172A",
+    "surface": "#F8FAFC",
+    "accent": "#1D4ED8",
+    "text_primary": "#0F172A",
+    "text_inverse": "#FFFFFF",
+    "muted": "#475569"
+  },
+  "typography": {
+    "eyebrow_px": 26,
+    "headline_px": 64,
+    "body_px": 30,
+    "cta_px": 26
+  },
+  "safe_margin_ratio": 0.08,
+  "wcag_min_contrast": 4.5
+}

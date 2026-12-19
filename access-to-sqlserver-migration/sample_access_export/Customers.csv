@@ -1,0 +1,8 @@
+CustomerID,CompanyName,ContactEmail,Region,CreatedDate,CreditLimit
+101,Apex Industrial Components,billing@apexind.com,North,01/15/2023,"$25,000.00"
+102,  Meridian Precision Tools  ,accounts@meridian.co,West,14-Feb-2023,"$18,500.50"
+103,Vanguard Hydraulics,ops@vanguardhyd.com,South,2023-03-22,"$40,000.00"
+104,Delta Fasteners Pvt Ltd,finance@deltafast.in,East,04/05/2023,"$12,000.00"
+102,Meridian Precision Tools,accounts@meridian.co,West,14-Feb-2023,"$18,500.50"
+,Ghost Missing ID Corp,ghost@example.com,North,05/01/2023,"$5,000.00"
+105,Summit Fabrication,pay@summitfab.com,West,bad-date-here,"$9,500.00"

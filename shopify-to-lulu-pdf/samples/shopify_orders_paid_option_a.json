@@ -1,0 +1,42 @@
+{
+  "id": 5678901234567,
+  "admin_graphql_api_id": "gid://shopify/Order/5678901234567",
+  "name": "#1042",
+  "order_number": 1042,
+  "email": "parent@example.com",
+  "phone": null,
+  "financial_status": "paid",
+  "currency": "USD",
+  "created_at": "2026-12-19T18:22:10-05:00",
+  "line_items": [
+    {
+      "id": 14001,
+      "title": "Personalized Coloring Storybook - Avatar Edition",
+      "sku": "PCB-AVATAR",
+      "quantity": 1,
+      "price": "24.99",
+      "properties": [
+        {"name": "Child's Name", "value": "Mia"},
+        {"name": "Child's Age", "value": "6"},
+        {"name": "Dedication", "value": "Happy 6th birthday, Mia! Love, Mom and Dad"},
+        {"name": "Personalization Option", "value": "A - Customily avatar"},
+        {"name": "Avatar", "value": "hair: curly brown; skin: medium; glasses: no"}
+      ]
+    }
+  ],
+  "shipping_address": {
+    "first_name": "Sarah",
+    "last_name": "Miller",
+    "name": "Sarah Miller",
+    "address1": "742 Evergreen Terrace",
+    "address2": "Apt 3B",
+    "city": "Springfield",
+    "province": "Oregon",
+    "province_code": "OR",
+    "zip": "97477",
+    "country": "United States",
+    "country_code": "US",
+    "phone": "541-555-0142"
+  },
+  "shipping_lines": [{"code": "Standard", "title": "Standard Shipping", "price": "4.99"}]
+}

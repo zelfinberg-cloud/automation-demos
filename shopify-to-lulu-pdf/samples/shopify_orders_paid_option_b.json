@@ -1,0 +1,63 @@
+{
+  "id": 5678901234599,
+  "admin_graphql_api_id": "gid://shopify/Order/5678901234567",
+  "name": "#1043",
+  "order_number": 1043,
+  "email": "parent@example.com",
+  "phone": null,
+  "financial_status": "paid",
+  "currency": "USD",
+  "created_at": "2026-12-19T18:22:10-05:00",
+  "line_items": [
+    {
+      "id": 14001,
+      "title": "Personalized Coloring Book - Photo Edition",
+      "sku": "PCB-AVATAR",
+      "quantity": 1,
+      "price": "24.99",
+      "properties": [
+        {
+          "name": "Child's Name",
+          "value": "Leo"
+        },
+        {
+          "name": "Child's Age",
+          "value": "5"
+        },
+        {
+          "name": "Dedication",
+          "value": "For Leo, our little explorer"
+        },
+        {
+          "name": "Personalization Option",
+          "value": "B - customer photos"
+        },
+        {
+          "name": "Photo Upload",
+          "value": "https://cdn.shopify.example/uploads/leo-photo-1.jpg"
+        }
+      ]
+    }
+  ],
+  "shipping_address": {
+    "first_name": "Sarah",
+    "last_name": "Miller",
+    "name": "Sarah Miller",
+    "address1": "742 Evergreen Terrace",
+    "address2": "Apt 3B",
+    "city": "Springfield",
+    "province": "Oregon",
+    "province_code": "OR",
+    "zip": "97477",
+    "country": "United States",
+    "country_code": "US",
+    "phone": "541-555-0142"
+  },
+  "shipping_lines": [
+    {
+      "code": "Standard",
+      "title": "Standard Shipping",
+      "price": "4.99"
+    }
+  ]
+}

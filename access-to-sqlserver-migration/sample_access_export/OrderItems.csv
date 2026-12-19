@@ -1,0 +1,10 @@
+ItemID,OrderID,SKU,Description,Quantity,UnitPrice
+9001,5001,VALVE-40A,High-Pressure Brass Valve,10,"$145.00"
+9002,5001,GASKET-12,PTFE Industrial Gasket,50,"$8.50"
+9003,5002,SHAFT-88,CNC Hardened Steel Shaft,4,"$320.00"
+9004,5003,PUMP-X2,Hydraulic Gear Pump,2,"$1,150.00"
+9005,5004,VALVE-40A,High-Pressure Brass Valve,6,"$145.00"
+9006,5005,BOLT-M16,Grade 10.9 Flange Bolt Pack,25,"$24.00"
+9007,5005,BOLT-M16,Negative Qty Error,-3,"$24.00"
+9008,5999,ORPHAN-1,Orphan Order Reference,2,"$100.00"
+9003,5002,SHAFT-88,CNC Hardened Steel Shaft,4,"$320.00"

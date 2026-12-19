@@ -1,0 +1,801 @@
+{
+  "name": "STL Sites - Missed-Call Text-Back, Lead Logging & Quote Follow-Up",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "stl-missed-call",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4a00-8000-000000000001",
+      "name": "Missed-Call Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "stl-missed-call-webhook",
+      "notes": "Expected JSON body: caller_phone (E.164), caller_name, call_status (missed | no-answer | busy | completed | answered), language (en | es, optional), transcript (optional), client_id, client_name, business_number."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n-1",
+              "name": "caller_phone",
+              "value": "={{ ($json.body?.caller_phone ?? $json.caller_phone ?? '').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "n-2",
+              "name": "caller_name",
+              "value": "={{ ($json.body?.caller_name ?? $json.caller_name ?? '').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "n-3",
+              "name": "call_status",
+              "value": "={{ ($json.body?.call_status ?? $json.call_status ?? '').toString().toLowerCase().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "n-4",
+              "name": "language",
+              "value": "={{ ($json.body?.language ?? $json.language ?? 'en').toString().toLowerCase().slice(0,2) }}",
+              "type": "string"
+            },
+            {
+              "id": "n-5",
+              "name": "transcript",
+              "value": "={{ ($json.body?.transcript ?? $json.transcript ?? '').toString() }}",
+              "type": "string"
+            },
+            {
+              "id": "n-6",
+              "name": "client_id",
+              "value": "={{ ($json.body?.client_id ?? $json.client_id ?? 'default').toString() }}",
+              "type": "string"
+            },
+            {
+              "id": "n-7",
+              "name": "client_name",
+              "value": "={{ ($json.body?.client_name ?? $json.client_name ?? 'our team').toString() }}",
+              "type": "string"
+            },
+            {
+              "id": "n-8",
+              "name": "business_number",
+              "value": "={{ ($json.body?.business_number ?? $json.business_number ?? '').toString() }}",
+              "type": "string"
+            },
+            {
+              "id": "n-9",
+              "name": "received_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4a00-8000-000000000002",
+      "name": "Normalize Call Payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f-1",
+              "leftValue": "={{ $json.call_status }}",
+              "rightValue": "missed|no-answer|no_answer|busy|unanswered",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "id": "f-2",
+              "leftValue": "={{ $json.caller_phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4a00-8000-000000000003",
+      "name": "Filter: Missed Calls Only",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ],
+      "notes": "Answered/completed calls stop here. Only missed, no-answer, busy or unanswered calls with a caller number continue."
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-en",
+                    "leftValue": "={{ $json.language }}",
+                    "rightValue": "es",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "English"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-es",
+                    "leftValue": "={{ $json.language }}",
+                    "rightValue": "es",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Spanish"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4a00-8000-000000000004",
+      "name": "Language Router (EN / ES)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e-1",
+              "name": "sms_language",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "e-2",
+              "name": "sms_body",
+              "value": "=Hi{{ $json.caller_name ? ' ' + $json.caller_name : '' }}, sorry we missed your call at {{ $json.client_name }}. How can we help? Reply here with a few details (and your address) and we'll get back to you shortly. Reply STOP to opt out.",
+              "type": "string"
+            },
+            {
+              "id": "e-3",
+              "name": "followup_body",
+              "value": "=Hi{{ $json.caller_name ? ' ' + $json.caller_name : '' }}, just checking in from {{ $json.client_name }} about the quote we sent. Do you have any questions, or would you like to schedule? Reply here and we'll take care of it. Reply STOP to opt out.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4a00-8000-000000000005",
+      "name": "English SMS Copy",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s-1",
+              "name": "sms_language",
+              "value": "es",
+              "type": "string"
+            },
+            {
+              "id": "s-2",
+              "name": "sms_body",
+              "value": "=Hola{{ $json.caller_name ? ' ' + $json.caller_name : '' }}, lamentamos haber perdido su llamada a {{ $json.client_name }}. ¿En qué podemos ayudarle? Responda aquí con algunos detalles (y su dirección) y le contactaremos pronto. Responda STOP para cancelar.",
+              "type": "string"
+            },
+            {
+              "id": "s-3",
+              "name": "followup_body",
+              "value": "=Hola{{ $json.caller_name ? ' ' + $json.caller_name : '' }}, le escribimos de {{ $json.client_name }} para dar seguimiento a la cotización que le enviamos. ¿Tiene alguna pregunta o desea programar una cita? Responda aquí y con gusto le ayudamos. Responda STOP para cancelar.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-4a00-8000-000000000006",
+      "name": "Spanish SMS Copy",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.twilio.com/2010-04-01/Accounts/{{ $env.TWILIO_ACCOUNT_SID || 'AC_REPLACE_WITH_ACCOUNT_SID' }}/Messages.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "To",
+              "value": "={{ $json.caller_phone }}"
+            },
+            {
+              "name": "From",
+              "value": "={{ $json.business_number || $env.TWILIO_FROM_NUMBER || '+10000000000' }}"
+            },
+            {
+              "name": "Body",
+              "value": "={{ $json.sms_body }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a1b2c3d4-0007-4a00-8000-000000000007",
+      "name": "Send SMS Text-Back (Twilio)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "notes": "Attach STL Sites' Twilio credential (HTTP Basic Auth: Account SID / Auth Token). Runs immediately after the missed call so the text-back goes out well within 60 seconds. Uses the already-approved A2P 10DLC number.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "l-1",
+              "name": "caller_phone",
+              "value": "={{ $('Language Router (EN / ES)').item.json.caller_phone }}",
+              "type": "string"
+            },
+            {
+              "id": "l-2",
+              "name": "caller_name",
+              "value": "={{ $('Language Router (EN / ES)').item.json.caller_name }}",
+              "type": "string"
+            },
+            {
+              "id": "l-3",
+              "name": "call_status",
+              "value": "={{ $('Language Router (EN / ES)').item.json.call_status }}",
+              "type": "string"
+            },
+            {
+              "id": "l-4",
+              "name": "language",
+              "value": "={{ $('Language Router (EN / ES)').item.json.sms_language }}",
+              "type": "string"
+            },
+            {
+              "id": "l-5",
+              "name": "transcript",
+              "value": "={{ $('Language Router (EN / ES)').item.json.transcript }}",
+              "type": "string"
+            },
+            {
+              "id": "l-6",
+              "name": "client_id",
+              "value": "={{ $('Language Router (EN / ES)').item.json.client_id }}",
+              "type": "string"
+            },
+            {
+              "id": "l-7",
+              "name": "client_name",
+              "value": "={{ $('Language Router (EN / ES)').item.json.client_name }}",
+              "type": "string"
+            },
+            {
+              "id": "l-8",
+              "name": "received_at",
+              "value": "={{ $('Language Router (EN / ES)').item.json.received_at }}",
+              "type": "string"
+            },
+            {
+              "id": "l-9",
+              "name": "sms_body",
+              "value": "={{ $('Language Router (EN / ES)').item.json.sms_body }}",
+              "type": "string"
+            },
+            {
+              "id": "l-10",
+              "name": "followup_body",
+              "value": "={{ $('Language Router (EN / ES)').item.json.followup_body }}",
+              "type": "string"
+            },
+            {
+              "id": "l-11",
+              "name": "sms_sid",
+              "value": "={{ $json.sid ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "l-12",
+              "name": "sms_status",
+              "value": "={{ $json.sid ? ($json.status ?? 'queued') : 'sms_failed' }}",
+              "type": "string"
+            },
+            {
+              "id": "l-13",
+              "name": "sms_sent_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "l-14",
+              "name": "lead_status",
+              "value": "missed_call_texted_back",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0008-4a00-8000-000000000008",
+      "name": "Build Lead Log Record",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $json.received_at }}",
+            "client_id": "={{ $json.client_id }}",
+            "client_name": "={{ $json.client_name }}",
+            "caller_phone": "={{ $json.caller_phone }}",
+            "caller_name": "={{ $json.caller_name }}",
+            "call_status": "={{ $json.call_status }}",
+            "language": "={{ $json.language }}",
+            "transcript": "={{ $json.transcript }}",
+            "sms_sid": "={{ $json.sms_sid }}",
+            "sms_status": "={{ $json.sms_status }}",
+            "sms_sent_at": "={{ $json.sms_sent_at }}",
+            "lead_status": "={{ $json.lead_status }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0009-4a00-8000-000000000009",
+      "name": "Log Lead to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1540,
+        300
+      ],
+      "notes": "Select the client's Google Sheets credential and replace the spreadsheet ID. Sheet 'Leads' columns: timestamp, client_id, client_name, caller_phone, caller_name, call_status, language, transcript, sms_sid, sms_status, sms_sent_at, lead_status."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.STL_SUMMARY_WEBHOOK_URL || 'https://REPLACE-WITH-STL-SITES-ENDPOINT.example.com/call-summary' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ event: 'missed_call_text_back', client_id: $('Build Lead Log Record').item.json.client_id, client_name: $('Build Lead Log Record').item.json.client_name, caller: { phone: $('Build Lead Log Record').item.json.caller_phone, name: $('Build Lead Log Record').item.json.caller_name, language: $('Build Lead Log Record').item.json.language }, call: { status: $('Build Lead Log Record').item.json.call_status, received_at: $('Build Lead Log Record').item.json.received_at, transcript: $('Build Lead Log Record').item.json.transcript }, text_back: { sid: $('Build Lead Log Record').item.json.sms_sid, status: $('Build Lead Log Record').item.json.sms_status, sent_at: $('Build Lead Log Record').item.json.sms_sent_at, body: $('Build Lead Log Record').item.json.sms_body }, lead_status: $('Build Lead Log Record').item.json.lead_status }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a1b2c3d4-0010-4a00-8000-000000000010",
+      "name": "POST Call Summary to STL Sites Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        300
+      ],
+      "notes": "Pushes a structured JSON call summary to the webhook STL Sites provides.",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 48,
+        "unit": "hours",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0011-4a00-8000-000000000011",
+      "name": "Wait Before Quote Follow-Up (48h)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        300
+      ],
+      "webhookId": "stl-quote-followup-wait",
+      "notes": "Package B: follow up on quotes not yet accepted. Adjust the delay per client."
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "caller_phone",
+              "lookupValue": "={{ $('Build Lead Log Record').item.json.caller_phone }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0012-4a00-8000-000000000012",
+      "name": "Check Lead Status in Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2200,
+        300
+      ],
+      "alwaysOutputData": true,
+      "notes": "Reads the lead row. A separate inbound-SMS / booking handler (or manual update) sets lead_status to 'replied' or 'booked' and quote_status to 'accepted' when that happens."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-1",
+              "leftValue": "={{ ($json.lead_status ?? '').toString().toLowerCase() }}",
+              "rightValue": "replied|booked|opted_out|closed",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "id": "c-2",
+              "leftValue": "={{ ($json.quote_status ?? '').toString().toLowerCase() }}",
+              "rightValue": "accepted",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0013-4a00-8000-000000000013",
+      "name": "Replied, Booked or Quote Accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        300
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a1b2c3d4-0014-4a00-8000-000000000014",
+      "name": "Stop Follow-Up (Customer Replied or Booked)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.twilio.com/2010-04-01/Accounts/{{ $env.TWILIO_ACCOUNT_SID || 'AC_REPLACE_WITH_ACCOUNT_SID' }}/Messages.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "To",
+              "value": "={{ $('Build Lead Log Record').item.json.caller_phone }}"
+            },
+            {
+              "name": "From",
+              "value": "={{ $env.TWILIO_FROM_NUMBER || '+10000000000' }}"
+            },
+            {
+              "name": "Body",
+              "value": "={{ $('Build Lead Log Record').item.json.followup_body }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a1b2c3d4-0015-4a00-8000-000000000015",
+      "name": "Send Quote Follow-Up SMS (Twilio)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Missed-Call Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Call Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Call Payload": {
+      "main": [
+        [
+          {
+            "node": "Filter: Missed Calls Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter: Missed Calls Only": {
+      "main": [
+        [
+          {
+            "node": "Language Router (EN / ES)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Language Router (EN / ES)": {
+      "main": [
+        [
+          {
+            "node": "English SMS Copy",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Spanish SMS Copy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "English SMS Copy": {
+      "main": [
+        [
+          {
+            "node": "Send SMS Text-Back (Twilio)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Spanish SMS Copy": {
+      "main": [
+        [
+          {
+            "node": "Send SMS Text-Back (Twilio)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send SMS Text-Back (Twilio)": {
+      "main": [
+        [
+          {
+            "node": "Build Lead Log Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Lead Log Record": {
+      "main": [
+        [
+          {
+            "node": "Log Lead to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Lead to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "POST Call Summary to STL Sites Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Call Summary to STL Sites Webhook": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Quote Follow-Up (48h)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Quote Follow-Up (48h)": {
+      "main": [
+        [
+          {
+            "node": "Check Lead Status in Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Lead Status in Sheet": {
+      "main": [
+        [
+          {
+            "node": "Replied, Booked or Quote Accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replied, Booked or Quote Accepted?": {
+      "main": [
+        [
+          {
+            "node": "Stop Follow-Up (Customer Replied or Booked)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Quote Follow-Up SMS (Twilio)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Prototype for STL Sites: missed-call text-back (EN/ES), Google Sheets lead log, call summary webhook, and quote follow-up that stops when the customer replies or books. Credentials and IDs are placeholders."
+  }
+}

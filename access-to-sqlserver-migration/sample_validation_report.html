@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>MS Access -> SQL Server Migration Validation Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 32px; color: #111827; background: #f9fafb; }
+  .container { max-width: 1080px; margin: 0 auto; background: #fff; padding: 28px 32px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  h1 { margin-top: 0; font-size: 24px; }
+  h2 { margin-top: 28px; font-size: 18px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0; }
+  .kpi { background: #f3f4f6; border-radius: 8px; padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: #6b7280; text-transform: uppercase; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+  th { background: #f9fafb; font-weight: 600; color: #374151; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge.pass { background: #dcfce7; color: #166534; }
+  .badge.fail { background: #fee2e2; color: #991b1b; }
+  code { font-size: 12px; background: #f3f4f6; padding: 2px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>MS Access &rarr; SQL Server Migration Validation Report</h1>
+    <p>Status: <span class="badge pass">PASS</span> &middot; Generated 2026-12-19T19:40:21+00:00</p>
+
+    <div class="kpis">
+      <div class="kpi"><div class="label">Source Rows</div><div class="val">24</div></div>
+      <div class="kpi"><div class="label">Migrated Clean</div><div class="val">15</div></div>
+      <div class="kpi"><div class="label">Quarantined</div><div class="val">9</div></div>
+      <div class="kpi"><div class="label">Checksum Audit</div><div class="val">PASS</div></div>
+    </div>
+
+    <h2>1. Table Reconciliation &amp; SHA-256 Checksums</h2>
+    <table>
+      <thead><tr><th>Table</th><th>Source</th><th>Target</th><th>Quarantined</th><th>SHA-256</th><th>Audit</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Customers</strong></td>
+          <td>7</td>
+          <td>4</td>
+          <td>3</td>
+          <td><code>d6c28f9292078d2b...</code></td>
+          <td><span class="badge pass">
+            MATCH
+          </span></td>
+        </tr>
+        
+
+        <tr>
+          <td><strong>Orders</strong></td>
+          <td>8</td>
+          <td>5</td>
+          <td>3</td>
+          <td><code>f75763c22ae83d06...</code></td>
+          <td><span class="badge pass">
+            MATCH
+          </span></td>
+        </tr>
+        
+
+        <tr>
+          <td><strong>OrderItems</strong></td>
+          <td>9</td>
+          <td>6</td>
+          <td>3</td>
+          <td><code>211770e9adc637dd...</code></td>
+          <td><span class="badge pass">
+            MATCH
+          </span></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>2. Quarantined Rows (Blocked from Corrupting SQL Server)</h2>
+    <table>
+      <thead><tr><th>Table</th><th>Line</th><th>Reason</th><th>Raw Source Row</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Customers</td>
+          <td>Row 6</td>
+          <td>Duplicate primary key CustomerID=102</td>
+          <td><code>{&quot;CustomerID&quot;: &quot;102&quot;, &quot;CompanyName&quot;: &quot;Meridian Precision Tools&quot;, &quot;ContactEmail&quot;: &quot;accounts@meridian.co&quot;, &quot;Region&quot;: &quot;West&quot;, &quot;CreatedDate&quot;: &quot;14-Feb-2023&quot;, &quot;CreditLimit&quot;: &quot;$18,500.50&quot;}</code></td>
+        </tr>
+        
+
+        <tr>
+          <td>Customers</td>
+          <td>Row 7</td>
+          <td>Missing or invalid CustomerID</td>
+          <td><code>{&quot;CustomerID&quot;: &quot;&quot;, &quot;CompanyName&quot;: &quot;Ghost Missing ID Corp&quot;, &quot;ContactEmail&quot;: &quot;ghost@example.com&quot;, &quot;Region&quot;: &quot;North&quot;, &quot;CreatedDate&quot;: &quot;05/01/2023&quot;, &quot;CreditLimit&quot;: &quot;$5,000.00&quot;}</code></td>
+        </tr>
+        
+
+        <tr>
+          <td>Customers</td>
+          <td>Row 8</td>
+          <td>Unparseable CreatedDate: &#x27;bad-date-here&#x27;</td>
+          <td><code>{&quot;CustomerID&quot;: &quot;105&quot;, &quot;CompanyName&quot;: &quot;Summit Fabrication&quot;, &quot;ContactEmail&quot;: &quot;pay@summitfab.com&quot;, &quot;Region&quot;: &quot;West&quot;, &quot;CreatedDate&quot;: &quot;bad-date-here&quot;, &quot;CreditLimit&quot;: &quot;$9,500.00&quot;}</code></td>
+        </tr>
+        
+
+        <tr>
+          <td>Orders</td>
+          <td>Row 7</td>
+          <td>Duplicate primary key OrderID=5002</td>
+          <td><code>{&quot;OrderID&quot;: &quot;5002&quot;, &quot;CustomerID&quot;: &quot;102&quot;, &quot;OrderDate&quot;: &quot;18-Jan-2025&quot;, &quot;Status&quot;: &quot;Completed&quot;, &quot;ShippingFee&quot;: &quot;$85.50&quot;}</code></td>
+        </tr>
+        
+
+        <tr>
+          <td>Orders</td>
+          <td>Row 8</td>
+          <td>Orphan foreign key CustomerID=&#x27;999&#x27;</td>
+          <td><code>{&quot;OrderID&quot;: &quot;5006&quot;, &quot;CustomerID&quot;: &quot;999&quot;, &quot;OrderDate&quot;: &quot;03/15/2025&quot;, &quot;Status&quot;: &quot;Pending&quot;, &quot;ShippingFee&quot;: &quot;$50.00&quot;}</code></td>
+        </tr>
+        
+
+        <tr>
+          <td>Orders</td>
+          <td>Row 9</td>
+          <td>Missing or invalid OrderID</td>
+          <td><code>{&quot;OrderID&quot;: &quot;&quot;, &quot;CustomerID&quot;: &quot;103&quot;, &quot;OrderDate&quot;: &quot;03/20/2025&quot;, &quot;Status&quot;: &quot;Pending&quot;, &quot;ShippingFee&quot;: &quot;$40.00&quot;}</code></td>
+        </tr>
+        
+
+        <tr>
+          <td>OrderItems</td>
+          <td>Row 8</td>
+          <td>Invalid non-positive Quantity=&#x27;-3&#x27;</td>
+          <td><code>{&quot;ItemID&quot;: &quot;9007&quot;, &quot;OrderID&quot;: &quot;5005&quot;, &quot;SKU&quot;: &quot;BOLT-M16&quot;, &quot;Description&quot;: &quot;Negative Qty Error&quot;, &quot;Quantity&quot;: &quot;-3&quot;, &quot;UnitPrice&quot;: &quot;$24.00&quot;}</code></td>
+        </tr>
+        
+
+        <tr>
+          <td>OrderItems</td>
+          <td>Row 9</td>
+          <td>Orphan foreign key OrderID=&#x27;5999&#x27;</td>
+          <td><code>{&quot;ItemID&quot;: &quot;9008&quot;, &quot;OrderID&quot;: &quot;5999&quot;, &quot;SKU&quot;: &quot;ORPHAN-1&quot;, &quot;Description&quot;: &quot;Orphan Order Reference&quot;, &quot;Quantity&quot;: &quot;2&quot;, &quot;UnitPrice&quot;: &quot;$100.00&quot;}</code></td>
+        </tr>
+        
+
+        <tr>
+          <td>OrderItems</td>
+          <td>Row 10</td>
+          <td>Duplicate primary key ItemID=9003</td>
+          <td><code>{&quot;ItemID&quot;: &quot;9003&quot;, &quot;OrderID&quot;: &quot;5002&quot;, &quot;SKU&quot;: &quot;SHAFT-88&quot;, &quot;Description&quot;: &quot;CNC Hardened Steel Shaft&quot;, &quot;Quantity&quot;: &quot;4&quot;, &quot;UnitPrice&quot;: &quot;$320.00&quot;}</code></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>3. Rebuilt Management Report (dbo.vw_MonthlyCustomerRevenue)</h2>
+    <table>
+      <thead><tr><th>Month</th><th>Company</th><th>Region</th><th>Completed Orders</th><th>Merchandise Revenue</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>2025-01</td>
+          <td>Apex Industrial Components</td>
+          <td>North</td>
+          <td>1</td>
+          <td>$1,875.00</td>
+        </tr>
+        
+
+        <tr>
+          <td>2025-01</td>
+          <td>Meridian Precision Tools</td>
+          <td>West</td>
+          <td>1</td>
+          <td>$1,280.00</td>
+        </tr>
+        
+
+        <tr>
+          <td>2025-02</td>
+          <td>Apex Industrial Components</td>
+          <td>North</td>
+          <td>1</td>
+          <td>$870.00</td>
+        </tr>
+        
+
+        <tr>
+          <td>2025-03</td>
+          <td>Delta Fasteners Pvt Ltd</td>
+          <td>East</td>
+          <td>1</td>
+          <td>$600.00</td>
+        </tr>
+        </tbody>
+    </table>
+  </div>
+</body>
+</html>

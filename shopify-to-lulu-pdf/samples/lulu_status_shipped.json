@@ -1,0 +1,23 @@
+{
+  "topic": "PRINT_JOB_STATUS_CHANGED",
+  "data": {
+    "id": 424242,
+    "external_id": "5678901234567",
+    "status": {
+      "name": "SHIPPED",
+      "changed": "2026-12-22T15:04:00Z"
+    },
+    "line_items": [
+      {
+        "external_id": "5678901234567-1",
+        "status": {
+          "name": "SHIPPED"
+        },
+        "tracking_id": "9400111899223197428490",
+        "tracking_urls": [
+          "https://tools.usps.com/go/TrackConfirmAction?tLabels=9400111899223197428490"
+        ]
+      }
+    ]
+  }
+}

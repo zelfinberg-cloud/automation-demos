@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manufacturing Internal App — Pilot Prototype</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1c2430; --muted:#667085; --line:#e4e7ec;
+    --brand:#1f4e79; --brand2:#2f6fa8; --green:#1a7f4b; --greenbg:#e6f4ec;
+    --amber:#9a6700; --amberbg:#fff4d6; --red:#b42318; --redbg:#fdecea; --bluebg:#e8f0fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 22px;gap:16px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:600}
+  header .sub{font-size:12px;opacity:.8}
+  .rolebox{display:flex;align-items:center;gap:8px;font-size:13px}
+  .rolebox select{padding:6px 8px;border-radius:6px;border:0;font-size:13px}
+  .perm{font-size:12px;background:rgba(255,255,255,.15);padding:4px 8px;border-radius:12px}
+  nav{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:4px;padding:0 18px;overflow-x:auto}
+  nav button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px;font-size:14px;color:var(--muted);cursor:pointer}
+  nav button.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+  nav button:disabled{opacity:.35;cursor:not-allowed}
+  main{padding:20px 22px;max-width:1280px;margin:0 auto}
+  .view{display:none}.view.active{display:block}
+  h2{font-size:16px;margin:0 0 12px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .kpi .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .kpi .val{font-size:28px;font-weight:700;margin-top:4px}
+  .kpi.alert .val{color:var(--red)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;background:#fafbfc}
+  tr:hover td{background:#fafcff}
+  .badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+  .b-green{background:var(--greenbg);color:var(--green)}
+  .b-amber{background:var(--amberbg);color:var(--amber)}
+  .b-red{background:var(--redbg);color:var(--red)}
+  .b-blue{background:var(--bluebg);color:var(--brand)}
+  .b-grey{background:#eef0f3;color:#475467}
+  button.btn{background:var(--brand);color:#fff;border:0;border-radius:6px;padding:7px 12px;cursor:pointer;font-size:13px}
+  button.btn.sec{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+  button.btn.sm{padding:4px 8px;font-size:12px}
+  button.btn:disabled{opacity:.4;cursor:not-allowed}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .toolbar .left{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select,input,textarea{padding:6px 8px;border:1px solid #cfd4dc;border-radius:6px;font-size:13px;font-family:inherit}
+  form.inline{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;background:#f8fafc;border:1px dashed #cfd4dc;border-radius:8px;padding:12px;margin-bottom:12px}
+  form.inline label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px}
+  form.inline .actions{display:flex;align-items:flex-end;gap:8px}
+  .hidden{display:none!important}
+  .flag{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+  .flag:last-child{border-bottom:0}
+  .flag .msg{flex:1}
+  .flag .owner{font-size:12px;color:var(--muted)}
+  .docs span{display:inline-block;background:#eef0f3;border-radius:4px;padding:1px 6px;margin:1px 2px;font-size:12px}
+  .docs .missing{background:var(--redbg);color:var(--red)}
+  .note{font-size:12px;color:var(--muted);margin-top:6px}
+  .toast{position:fixed;bottom:18px;right:18px;background:#1c2430;color:#fff;padding:10px 14px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.show{opacity:1}
+  .readonly-banner{background:var(--amberbg);color:var(--amber);padding:8px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}
+  .grid2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .bar{height:8px;background:#eef0f3;border-radius:4px;overflow:hidden;margin-top:4px}
+  .bar div{height:100%;background:var(--brand2)}
+  td:first-child{white-space:nowrap}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Internal Business Management — Pilot Prototype</h1>
+    <div class="sub">Customers · Quotations · PO / Proforma / Advance · Work Orders · Dashboard</div>
+  </div>
+  <div class="rolebox">
+    <label for="roleSelect">Signed in as</label>
+    <select id="roleSelect">
+      <option value="Admin">Admin (Management)</option>
+      <option value="Sales">Sales</option>
+      <option value="Accounts">Accounts</option>
+      <option value="Production">Production</option>
+    </select>
+    <span class="perm" id="permLabel"></span>
+  </div>
+</header>
+<nav id="nav">
+  <button data-view="dashboard" class="active">Dashboard</button>
+  <button data-view="customers">Customers</button>
+  <button data-view="quotations">Quotations</button>
+  <button data-view="orders">PO / Proforma / Advance</button>
+  <button data-view="workorders">Work Orders</button>
+</nav>
+<main>
+  <!-- DASHBOARD -->
+  <section class="view active" id="view-dashboard">
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Active Customers</div><div class="val" id="kpiCustomers">0</div></div>
+      <div class="kpi"><div class="lbl">Open Quotations</div><div class="val" id="kpiQuotes">0</div></div>
+      <div class="kpi alert"><div class="lbl">Overdue Follow-ups</div><div class="val" id="kpiOverdue">0</div></div>
+      <div class="kpi alert"><div class="lbl">Pending Advances</div><div class="val" id="kpiAdvances">0</div></div>
+      <div class="kpi"><div class="lbl">Active Work Orders</div><div class="val" id="kpiWO">0</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="toolbar"><h2>Pending Action Flags <span class="badge b-grey" id="flagCount"></span></h2>
+          <span class="note">Generated automatically from quotation ageing, missing POs, pending advances, documents and delivery dates.</span></div>
+        <div id="flagList"></div>
+      </div>
+      <div class="card">
+        <h2>Quotation Pipeline</h2>
+        <div id="pipeline"></div>
+        <h2 style="margin-top:18px">Production Stages</h2>
+        <div id="stageSummary"></div>
+        <div style="margin-top:18px"><button class="btn sec sm" id="resetBtn">Reset demo data</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CUSTOMERS -->
+  <section class="view" id="view-customers">
+    <div class="card">
+      <div class="toolbar"><h2>Customer Database</h2>
+        <div class="left"><input id="custSearch" placeholder="Search name, city, GSTIN…"><button class="btn" id="addCustBtn" data-perm="editCustomers">+ Add Customer</button></div></div>
+      <div class="readonly-banner hidden" data-ro="editCustomers">Your role can view customers but not add or edit them.</div>
+      <form class="inline hidden" id="custForm">
+        <label>Company name*<input name="name" required></label>
+        <label>Contact person<input name="contact"></label>
+        <label>Phone<input name="phone" placeholder="+91"></label>
+        <label>City / State<input name="city"></label>
+        <label>GSTIN<input name="gstin" placeholder="09ABCDE1234F1Z5"></label>
+        <label>Segment<select name="segment"><option>OEM</option><option>Dealer</option><option>EPC Contractor</option><option>Government / PSU</option><option>Direct Industry</option></select></label>
+        <div class="actions"><button class="btn" type="submit">Save Customer</button><button class="btn sec" type="button" id="cancelCust">Cancel</button></div>
+      </form>
+      <table>
+        <thead><tr><th>ID</th><th>Company</th><th>Contact</th><th>City</th><th>GSTIN</th><th>Segment</th><th>Documents (customer-wise)</th><th></th></tr></thead>
+        <tbody id="custBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- QUOTATIONS -->
+  <section class="view" id="view-quotations">
+    <div class="card">
+      <div class="toolbar"><h2>Quotation Tracker</h2>
+        <div class="left">
+          <label>Status <select id="quoteStatusFilter"><option value="">All</option><option>Open</option><option>Follow-up</option><option>Won</option><option>Lost</option></select></label>
+          <label>Ageing <select id="quoteAgeFilter"><option value="">All</option><option value="green">Green &lt;7 days</option><option value="amber">Amber 7–14 days</option><option value="red">Red &gt;14 days</option></select></label>
+          <button class="btn" id="addQuoteBtn" data-perm="editQuotes">+ Add Quotation</button>
+        </div></div>
+      <div class="readonly-banner hidden" data-ro="editQuotes">Your role can view quotations but not create or follow them up.</div>
+      <form class="inline hidden" id="quoteForm">
+        <label>Customer*<select name="customerId" required></select></label>
+        <label>Description*<input name="desc" required placeholder="e.g. 200 nos MS brackets"></label>
+        <label>Value (₹)*<input name="value" type="number" min="1" required></label>
+        <label>Quotation date*<input name="date" type="date" required></label>
+        <label>Follow-up due<input name="followup" type="date"></label>
+        <div class="actions"><button class="btn" type="submit">Save Quotation</button><button class="btn sec" type="button" id="cancelQuote">Cancel</button></div>
+      </form>
+      <div class="note" style="margin-bottom:8px">Ageing counts days since the quotation date for quotations still open. Green &lt; 7 days · Amber 7–14 days · Red &gt; 14 days (overdue).</div>
+      <table>
+        <thead><tr><th>Quote No.</th><th>Customer</th><th>Description</th><th>Value</th><th>Date</th><th>Ageing</th><th>Follow-up Due</th><th>Status</th><th>Owner</th><th>Actions</th></tr></thead>
+        <tbody id="quoteBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ORDERS -->
+  <section class="view" id="view-orders">
+    <div class="card">
+      <div class="toolbar"><h2>Purchase Order / Proforma Invoice / Advance Payment Tracker</h2>
+        <div class="left"><label>Show <select id="orderFilter"><option value="">All</option><option value="flagged">Only flagged</option><option value="confirmed">Confirmed (PO + advance cleared)</option></select></label></div></div>
+      <div class="readonly-banner hidden" data-ro="editOrders">Your role can view orders but only Accounts/Admin can record proformas, POs and advances.</div>
+      <table>
+        <thead><tr><th>Ref</th><th>Quote</th><th>Customer</th><th>Order Value</th><th>Proforma</th><th>Customer PO</th><th>Advance</th><th>Auto Status</th><th>Flags</th><th>Actions</th></tr></thead>
+        <tbody id="orderBody"></tbody>
+      </table>
+      <div class="note">Status and flags update automatically whenever a proforma, PO or advance is recorded.</div>
+    </div>
+  </section>
+
+  <!-- WORK ORDERS -->
+  <section class="view" id="view-workorders">
+    <div class="card">
+      <div class="toolbar"><h2>Internal Work Orders</h2>
+        <span class="note">Work orders can only be generated from confirmed POs (customer PO received and required advance cleared).</span></div>
+      <div class="readonly-banner hidden" data-ro="editWO">Your role can view work orders but only Production/Admin can change production stage.</div>
+      <h3 style="font-size:14px">Confirmed POs awaiting work order</h3>
+      <table style="margin-bottom:18px">
+        <thead><tr><th>Ref</th><th>Customer</th><th>PO No.</th><th>Value</th><th>Delivery Due</th><th></th></tr></thead>
+        <tbody id="awaitBody"></tbody>
+      </table>
+      <h3 style="font-size:14px">Work orders</h3>
+      <table>
+        <thead><tr><th>WO No.</th><th>Linked PO</th><th>Customer</th><th>Item</th><th>Qty</th><th>Delivery Due</th><th>Production Stage</th><th>Progress</th></tr></thead>
+        <tbody id="woBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer>Prototype with sample data for demonstration only · Data is stored in this browser (localStorage).</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var STORE_KEY = "mfgPilotDemo_v1";
+  var STAGES = ["Pending", "Material Issued", "In Production", "Quality Check", "Ready for Dispatch", "Dispatched"];
+  var DOC_TYPES = ["GST Certificate", "Drawing / Spec", "PO Copy"];
+
+  var PERMS = {
+    Admin:      { views: ["dashboard","customers","quotations","orders","workorders"], editCustomers:true,  editQuotes:true,  editOrders:true,  editWO:true,  label:"Full access" },
+    Sales:      { views: ["dashboard","customers","quotations","orders","workorders"], editCustomers:true,  editQuotes:true,  editOrders:false, editWO:false, label:"Customers & quotations" },
+    Accounts:   { views: ["dashboard","customers","quotations","orders","workorders"], editCustomers:false, editQuotes:false, editOrders:true,  editWO:false, label:"PO, proforma & advances" },
+    Production: { views: ["dashboard","orders","workorders"],                        editCustomers:false, editQuotes:false, editOrders:false, editWO:true,  label:"Work orders & stages" }
+  };
+
+  function daysAgo(n){ var d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate() - n); return iso(d); }
+  function daysAhead(n){ return daysAgo(-n); }
+  function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function parseDate(s){ if(!s) return null; var p = s.split("-").map(Number); return new Date(p[0], p[1]-1, p[2], 12); }
+  function daysBetween(from, to){ return Math.round((to - from) / 86400000); }
+  function fmtDate(s){ var d = parseDate(s); return d ? d.toLocaleDateString("en-IN", {day:"2-digit", month:"short", year:"numeric"}) : "—"; }
+  function inr(n){ return "₹" + Number(n||0).toLocaleString("en-IN"); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+
+  function seed(){
+    return {
+      role: "Admin",
+      customers: [
+        { id:"C-001", name:"Shakti Engineering Works Pvt Ltd", contact:"Rakesh Verma", phone:"+91 98xxxxxx01", city:"Faridabad, Haryana", gstin:"06AAECS1234F1Z8", segment:"OEM", docs:["GST Certificate","Drawing / Spec","PO Copy"] },
+        { id:"C-002", name:"Anand Agro Industries", contact:"Meena Patil", phone:"+91 98xxxxxx02", city:"Pune, Maharashtra", gstin:"27AABCA5678K1Z2", segment:"Direct Industry", docs:["GST Certificate","PO Copy"] },
+        { id:"C-003", name:"Kaveri Pumps & Motors", contact:"S. Raghavan", phone:"+91 98xxxxxx03", city:"Coimbatore, Tamil Nadu", gstin:"33AAFCK9012L1Z5", segment:"OEM", docs:["GST Certificate","Drawing / Spec"] },
+        { id:"C-004", name:"Trident Infra Projects Ltd", contact:"Amit Chauhan", phone:"+91 98xxxxxx04", city:"Noida, Uttar Pradesh", gstin:"09AAGCT3456M1Z1", segment:"EPC Contractor", docs:["GST Certificate","Drawing / Spec","PO Copy"] },
+        { id:"C-005", name:"Bharat Rail Components (PSU vendor)", contact:"P. Nair", phone:"+91 98xxxxxx05", city:"Kolkata, West Bengal", gstin:"19AAECB7890N1Z7", segment:"Government / PSU", docs:["GST Certificate"] },
+        { id:"C-006", name:"Suryodaya Traders", contact:"Kiran Shah", phone:"+91 98xxxxxx06", city:"Ahmedabad, Gujarat", gstin:"24AAHFS2345P1Z3", segment:"Dealer", docs:["GST Certificate","PO Copy"] }
+      ],
+      quotations: [
+        { id:"QT-2601", customerId:"C-001", desc:"Precision turned shafts — 500 nos", value:485000, date:daysAgo(3),  followup:daysAhead(2),  status:"Open",      owner:"Sales" },
+        { id:"QT-2602", customerId:"C-002", desc:"Conveyor roller assemblies — 120 nos", value:312000, date:daysAgo(9),  followup:daysAgo(1),  status:"Follow-up", owner:"Sales" },
+        { id:"QT-2603", customerId:"C-003", desc:"Motor mounting brackets — 800 nos", value:196000, date:daysAgo(18), followup:daysAgo(6),  status:"Follow-up", owner:"Sales" },
+        { id:"QT-2604", customerId:"C-004", desc:"Structural base frames — 40 nos", value:1240000, date:daysAgo(12), followup:daysAhead(1), status:"Open",      owner:"Sales" },
+        { id:"QT-2605", customerId:"C-005", desc:"Machined housings — 60 nos", value:870000, date:daysAgo(25), followup:daysAgo(10), status:"Won",       owner:"Sales" },
+        { id:"QT-2606", customerId:"C-006", desc:"Spare gear sets — 25 sets", value:142500, date:daysAgo(6),  followup:daysAhead(3),  status:"Open",      owner:"Sales" },
+        { id:"QT-2607", customerId:"C-001", desc:"Flange couplings — 150 nos", value:228000, date:daysAgo(21), followup:daysAgo(12), status:"Won",       owner:"Sales" },
+        { id:"QT-2608", customerId:"C-002", desc:"Idler pulleys — 300 nos", value:165000, date:daysAgo(30), followup:daysAgo(20), status:"Lost",      owner:"Sales" },
+        { id:"QT-2609", customerId:"C-004", desc:"Anchor plate sets — 90 nos", value:398000, date:daysAgo(16), followup:daysAgo(3),  status:"Won",       owner:"Sales" }
+      ],
+      orders: [
+        { id:"ORD-101", quoteId:"QT-2605", proforma:"PI-0912", proformaDate:daysAgo(22), po:"BRC/PO/4471", poDate:daysAgo(15), advanceRequired:435000, advanceReceived:435000, deliveryDue:daysAhead(20) },
+        { id:"ORD-102", quoteId:"QT-2607", proforma:"PI-0915", proformaDate:daysAgo(18), po:"SEW/PO/1188", poDate:daysAgo(14), advanceRequired:114000, advanceReceived:50000,  deliveryDue:daysAhead(6) },
+        { id:"ORD-103", quoteId:"QT-2609", proforma:"PI-0918", proformaDate:daysAgo(12), po:"",            poDate:"",         advanceRequired:199000, advanceReceived:0,      deliveryDue:daysAhead(25) }
+      ],
+      workOrders: [
+        { id:"WO-501", orderId:"ORD-101", item:"Machined housings", qty:60, stage:"In Production", created:daysAgo(14) }
+      ]
+    };
+  }
+
+  var state = load();
+  function load(){
+    try { var raw = localStorage.getItem(STORE_KEY); if (raw) return JSON.parse(raw); } catch(e){}
+    return seed();
+  }
+  function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
+
+  function customer(id){ return state.customers.find(function(c){ return c.id === id; }); }
+  function quote(id){ return state.quotations.find(function(q){ return q.id === id; }); }
+  function custName(id){ var c = customer(id); return c ? c.name : "—"; }
+  function perms(){ return PERMS[state.role] || PERMS.Admin; }
+
+  // ---------- Business rules ----------
+  function isOpenQuote(q){ return q.status === "Open" || q.status === "Follow-up"; }
+  function quoteAge(q){ return Math.max(0, daysBetween(parseDate(q.date), new Date())); }
+  function ageingBadge(q){
+    if (!isOpenQuote(q)) return { cls:"grey", label:"Closed", age: quoteAge(q) };
+    var a = quoteAge(q);
+    if (a < 7)  return { cls:"green", label:a + "d · On track", age:a };
+    if (a <= 14) return { cls:"amber", label:a + "d · Follow up", age:a };
+    return { cls:"red", label:a + "d · Overdue", age:a };
+  }
+  function orderConfirmed(o){ return !!o.po && o.advanceReceived >= o.advanceRequired; }
+  function orderStatus(o){
+    if (!o.proforma) return "Awaiting proforma";
+    if (!o.po) return "Proforma sent · awaiting PO";
+    if (o.advanceReceived <= 0) return "PO received · advance pending";
+    if (o.advanceReceived < o.advanceRequired) return "PO received · advance partial";
+    return "Confirmed";
+  }
+  function orderFlags(o){
+    var f = [];
+    if (o.proforma && !o.po) f.push("Missing customer PO");
+    if (o.po && o.advanceReceived < o.advanceRequired) f.push("Pending advance " + inr(o.advanceRequired - o.advanceReceived));
+    if (!o.proforma && !o.po) f.push("Proforma not yet issued");
+    return f;
+  }
+  function woFor(orderId){ return state.workOrders.find(function(w){ return w.orderId === orderId; }); }
+
+  function pendingFlags(){
+    var flags = [], today = new Date();
+    state.quotations.forEach(function(q){
+      if (!isOpenQuote(q)) return;
+      var b = ageingBadge(q);
+      if (b.cls === "red") flags.push({ sev:"red", type:"Quotation overdue", msg:q.id + " · " + custName(q.customerId) + " — open " + b.age + " days without decision", owner:"Sales" });
+      else if (q.followup && parseDate(q.followup) < today) flags.push({ sev:"amber", type:"Follow-up missed", msg:q.id + " · " + custName(q.customerId) + " — follow-up was due " + fmtDate(q.followup), owner:"Sales" });
+      else if (b.cls === "amber") flags.push({ sev:"amber", type:"Quotation ageing", msg:q.id + " · " + custName(q.customerId) + " — " + b.age + " days old, schedule follow-up", owner:"Sales" });
+    });
+    state.orders.forEach(function(o){
+      var q = quote(o.quoteId); var cn = q ? custName(q.customerId) : "—";
+      if (o.proforma && !o.po) flags.push({ sev:"amber", type:"Missing PO", msg:o.id + " · " + cn + " — proforma " + o.proforma + " sent, customer PO not received", owner:"Accounts" });
+      if (o.po && o.advanceReceived < o.advanceRequired) flags.push({ sev:"red", type:"Pending advance", msg:o.id + " · " + cn + " — advance short by " + inr(o.advanceRequired - o.advanceReceived), owner:"Accounts" });
+      if (orderConfirmed(o) && !woFor(o.id)) flags.push({ sev:"amber", type:"Work order pending", msg:o.id + " · " + cn + " — confirmed PO " + o.po + ", internal work order not generated", owner:"Production" });
+    });
+    state.workOrders.forEach(function(w){
+      var o = state.orders.find(function(x){ return x.id === w.orderId; });
+      if (!o || w.stage === "Dispatched") return;
+      var q = quote(o.quoteId);
+      var left = daysBetween(today, parseDate(o.deliveryDue));
+      if (left < 0) flags.push({ sev:"red", type:"Delivery overdue", msg:w.id + " · " + (q?custName(q.customerId):"") + " — delivery was due " + fmtDate(o.deliveryDue) + " (stage: " + w.stage + ")", owner:"Production" });
+      else if (left <= 7) flags.push({ sev:"amber", type:"Delivery due soon", msg:w.id + " · " + (q?custName(q.customerId):"") + " — delivery due in " + left + " days (stage: " + w.stage + ")", owner:"Production" });
+    });
+    state.customers.forEach(function(c){
+      var missing = DOC_TYPES.filter(function(d){ return c.docs.indexOf(d) < 0; });
+      if (missing.indexOf("GST Certificate") >= 0) flags.push({ sev:"amber", type:"Document missing", msg:c.id + " · " + c.name + " — GST certificate not on file", owner:"Accounts" });
+    });
+    var rank = { red:0, amber:1 };
+    flags.sort(function(a,b){ return rank[a.sev] - rank[b.sev]; });
+    return flags;
+  }
+
+  // ---------- Rendering ----------
+  function renderDashboard(){
+    var open = state.quotations.filter(isOpenQuote);
+    document.getElementById("kpiCustomers").textContent = state.customers.length;
+    document.getElementById("kpiQuotes").textContent = open.length;
+    document.getElementById("kpiOverdue").textContent = open.filter(function(q){
+      return ageingBadge(q).cls === "red" || (q.followup && parseDate(q.followup) < new Date());
+    }).length;
+    document.getElementById("kpiAdvances").textContent = state.orders.filter(function(o){ return o.advanceReceived < o.advanceRequired; }).length;
+    document.getElementById("kpiWO").textContent = state.workOrders.filter(function(w){ return w.stage !== "Dispatched"; }).length;
+
+    var flags = pendingFlags();
+    document.getElementById("flagCount").textContent = flags.length;
+    document.getElementById("flagList").innerHTML = flags.length ? flags.map(function(f){
+      return '<div class="flag"><span class="badge b-' + f.sev + '">' + esc(f.type) + '</span><div class="msg">' + esc(f.msg) + '<div class="owner">Owner: ' + esc(f.owner) + '</div></div></div>';
+    }).join("") : '<div class="note">No pending actions. 🎉</div>';
+
+    var statuses = ["Open","Follow-up","Won","Lost"];
+    var total = state.quotations.length || 1;
+    document.getElementById("pipeline").innerHTML = statuses.map(function(s){
+      var qs = state.quotations.filter(function(q){ return q.status === s; });
+      var val = qs.reduce(function(a,q){ return a + Number(q.value); }, 0);
+      return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span>' + s + ' (' + qs.length + ')</span><span>' + inr(val) + '</span></div><div class="bar"><div style="width:' + (qs.length/total*100) + '%"></div></div></div>';
+    }).join("");
+    document.getElementById("stageSummary").innerHTML = STAGES.map(function(s){
+      var n = state.workOrders.filter(function(w){ return w.stage === s; }).length;
+      return '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line)"><span>' + s + '</span><b>' + n + '</b></div>';
+    }).join("");
+  }
+
+  function renderCustomers(){
+    var term = (document.getElementById("custSearch").value || "").toLowerCase();
+    var canEdit = perms().editCustomers;
+    var rows = state.customers.filter(function(c){
+      return !term || [c.name, c.city, c.gstin, c.contact, c.id].join(" ").toLowerCase().indexOf(term) >= 0;
+    }).map(function(c){
+      var docs = DOC_TYPES.map(function(d){
+        return c.docs.indexOf(d) >= 0 ? '<span>📄 ' + esc(d) + '</span>' : '<span class="missing">Missing: ' + esc(d) + '</span>';
+      }).join("");
+      var addDoc = canEdit ? DOC_TYPES.filter(function(d){ return c.docs.indexOf(d) < 0; }).map(function(d){
+        return ' <button class="btn sec sm" data-adddoc="' + c.id + '" data-doc="' + esc(d) + '">+ ' + esc(d) + '</button>';
+      }).join("") : "";
+      return '<tr><td>' + c.id + '</td><td><b>' + esc(c.name) + '</b></td><td>' + esc(c.contact) + '<div class="note">' + esc(c.phone) + '</div></td><td>' + esc(c.city) + '</td><td>' + esc(c.gstin) + '</td><td>' + esc(c.segment) + '</td><td class="docs">' + docs + addDoc + '</td><td></td></tr>';
+    });
+    document.getElementById("custBody").innerHTML = rows.join("") || '<tr><td colspan="8" class="note">No customers match.</td></tr>';
+  }
+
+  function renderQuotations(){
+    var sf = document.getElementById("quoteStatusFilter").value;
+    var af = document.getElementById("quoteAgeFilter").value;
+    var canEdit = perms().editQuotes;
+    var rows = state.quotations.filter(function(q){
+      if (sf && q.status !== sf) return false;
+      if (af && (!isOpenQuote(q) || ageingBadge(q).cls !== af)) return false;
+      return true;
+    }).map(function(q){
+      var b = ageingBadge(q);
+      var fu = q.followup ? fmtDate(q.followup) + (isOpenQuote(q) && parseDate(q.followup) < new Date() ? ' <span class="badge b-red">missed</span>' : "") : "—";
+      var hasOrder = state.orders.some(function(o){ return o.quoteId === q.id; });
+      var actions = "";
+      if (canEdit && isOpenQuote(q)) {
+        actions = '<button class="btn sec sm" data-followed="' + q.id + '">Mark followed up</button> <button class="btn sm" data-won="' + q.id + '">Mark won</button> <button class="btn sec sm" data-lost="' + q.id + '">Lost</button>';
+      } else if (q.status === "Won") {
+        actions = hasOrder ? '<span class="badge b-blue">Order opened</span>' : '<span class="note">Won</span>';
+      }
+      return '<tr><td><b>' + q.id + '</b></td><td>' + esc(custName(q.customerId)) + '</td><td>' + esc(q.desc) + '</td><td>' + inr(q.value) + '</td><td>' + fmtDate(q.date) + '</td>' +
+        '<td><span class="badge b-' + b.cls + '">' + b.label + '</span></td><td>' + fu + '</td>' +
+        '<td><span class="badge ' + (q.status==="Won"?"b-green":q.status==="Lost"?"b-grey":"b-blue") + '">' + q.status + '</span></td><td>' + esc(q.owner) + '</td><td>' + actions + '</td></tr>';
+    });
+    document.getElementById("quoteBody").innerHTML = rows.join("") || '<tr><td colspan="10" class="note">No quotations match this filter.</td></tr>';
+  }
+
+  function renderOrders(){
+    var f = document.getElementById("orderFilter").value;
+    var canEdit = perms().editOrders;
+    var rows = state.orders.filter(function(o){
+      if (f === "flagged") return orderFlags(o).length > 0;
+      if (f === "confirmed") return orderConfirmed(o);
+      return true;
+    }).map(function(o){
+      var q = quote(o.quoteId);
+      var flags = orderFlags(o);
+      var st = orderStatus(o);
+      var stCls = orderConfirmed(o) ? "green" : (o.po ? "red" : "amber");
+      var advPct = o.advanceRequired ? Math.min(100, Math.round(o.advanceReceived / o.advanceRequired * 100)) : 100;
+      var actions = [];
+      if (canEdit) {
+        if (!o.proforma) actions.push('<button class="btn sec sm" data-proforma="' + o.id + '">Issue proforma</button>');
+        if (!o.po) actions.push('<button class="btn sec sm" data-po="' + o.id + '">Record PO</button>');
+        if (o.advanceReceived < o.advanceRequired) actions.push('<button class="btn sm" data-adv="' + o.id + '">Record advance</button>');
+      }
+      return '<tr><td><b>' + o.id + '</b></td><td>' + o.quoteId + '</td><td>' + esc(q ? custName(q.customerId) : "—") + '</td><td>' + inr(q ? q.value : 0) + '</td>' +
+        '<td>' + (o.proforma ? esc(o.proforma) + '<div class="note">' + fmtDate(o.proformaDate) + '</div>' : '<span class="badge b-grey">Not issued</span>') + '</td>' +
+        '<td>' + (o.po ? esc(o.po) + '<div class="note">' + fmtDate(o.poDate) + '</div>' : '<span class="badge b-amber">Missing</span>') + '</td>' +
+        '<td>' + inr(o.advanceReceived) + ' / ' + inr(o.advanceRequired) + '<div class="bar"><div style="width:' + advPct + '%"></div></div></td>' +
+        '<td><span class="badge b-' + stCls + '">' + esc(st) + '</span></td>' +
+        '<td>' + (flags.length ? flags.map(function(x){ return '<span class="badge b-red">' + esc(x) + '</span> '; }).join("") : '<span class="badge b-green">None</span>') + '</td>' +
+        '<td>' + actions.join(" ") + '</td></tr>';
+    });
+    document.getElementById("orderBody").innerHTML = rows.join("") || '<tr><td colspan="10" class="note">No orders match.</td></tr>';
+  }
+
+  function renderWorkOrders(){
+    var canEdit = perms().editWO;
+    var canCreate = perms().editWO || state.role === "Sales";
+    var awaiting = state.orders.filter(function(o){ return orderConfirmed(o) && !woFor(o.id); });
+    document.getElementById("awaitBody").innerHTML = awaiting.map(function(o){
+      var q = quote(o.quoteId);
+      return '<tr><td>' + o.id + '</td><td>' + esc(q ? custName(q.customerId) : "—") + '</td><td>' + esc(o.po) + '</td><td>' + inr(q ? q.value : 0) + '</td><td>' + fmtDate(o.deliveryDue) + '</td><td>' +
+        (canCreate ? '<button class="btn sm" data-genwo="' + o.id + '">Generate work order</button>' : '<span class="note">Production/Admin generates</span>') + '</td></tr>';
+    }).join("") || '<tr><td colspan="6" class="note">No confirmed POs waiting for a work order.</td></tr>';
+
+    document.getElementById("woBody").innerHTML = state.workOrders.map(function(w){
+      var o = state.orders.find(function(x){ return x.id === w.orderId; });
+      var q = o ? quote(o.quoteId) : null;
+      var idx = STAGES.indexOf(w.stage);
+      var pct = Math.round(idx / (STAGES.length - 1) * 100);
+      var stageCell = canEdit
+        ? '<select data-stage="' + w.id + '">' + STAGES.map(function(s){ return '<option' + (s===w.stage?' selected':'') + '>' + s + '</option>'; }).join("") + '</select>'
+        : '<span class="badge b-blue">' + esc(w.stage) + '</span>';
+      return '<tr><td><b>' + w.id + '</b></td><td>' + esc(o ? o.po : "—") + '<div class="note">' + esc(w.orderId) + '</div></td><td>' + esc(q ? custName(q.customerId) : "—") + '</td><td>' + esc(w.item) + '</td><td>' + w.qty + '</td><td>' + fmtDate(o ? o.deliveryDue : "") + '</td><td>' + stageCell + '</td><td>' + pct + '%<div class="bar"><div style="width:' + pct + '%"></div></div></td></tr>';
+    }).join("") || '<tr><td colspan="8" class="note">No work orders yet.</td></tr>';
+  }
+
+  function applyRole(){
+    var p = perms();
+    document.getElementById("roleSelect").value = state.role;
+    document.getElementById("permLabel").textContent = "Access: " + p.label;
+    document.querySelectorAll("#nav button").forEach(function(b){
+      var allowed = p.views.indexOf(b.dataset.view) >= 0;
+      b.disabled = !allowed;
+      b.title = allowed ? "" : "Not available for " + state.role;
+    });
+    document.querySelectorAll("[data-perm]").forEach(function(el){ el.classList.toggle("hidden", !p[el.dataset.perm]); });
+    document.querySelectorAll("[data-ro]").forEach(function(el){ el.classList.toggle("hidden", !!p[el.dataset.ro]); });
+    var active = document.querySelector("#nav button.active");
+    if (!active || p.views.indexOf(active.dataset.view) < 0) showView(p.views[0]);
+  }
+
+  function renderAll(){ applyRole(); renderDashboard(); renderCustomers(); renderQuotations(); renderOrders(); renderWorkOrders(); }
+
+  function showView(v){
+    document.querySelectorAll("#nav button").forEach(function(b){ b.classList.toggle("active", b.dataset.view === v); });
+    document.querySelectorAll(".view").forEach(function(s){ s.classList.toggle("active", s.id === "view-" + v); });
+  }
+
+  var toastTimer;
+  function toast(msg){
+    var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+  }
+  function nextId(prefix, list, start){
+    var max = start;
+    list.forEach(function(x){ var n = parseInt(String(x.id).split("-")[1], 10); if (n > max) max = n; });
+    return prefix + "-" + (max + 1);
+  }
+  function commit(msg){ save(); renderAll(); if (msg) toast(msg); }
+
+  // ---------- Events ----------
+  document.getElementById("nav").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b || b.disabled) return; showView(b.dataset.view);
+  });
+  document.getElementById("roleSelect").addEventListener("change", function(e){
+    state.role = e.target.value;
+    document.getElementById("custForm").classList.add("hidden");
+    document.getElementById("quoteForm").classList.add("hidden");
+    commit("Switched to " + state.role + " view");
+  });
+  document.getElementById("resetBtn").addEventListener("click", function(){ state = seed(); commit("Demo data reset"); });
+  document.getElementById("custSearch").addEventListener("input", renderCustomers);
+  document.getElementById("quoteStatusFilter").addEventListener("change", renderQuotations);
+  document.getElementById("quoteAgeFilter").addEventListener("change", renderQuotations);
+  document.getElementById("orderFilter").addEventListener("change", renderOrders);
+
+  document.getElementById("addCustBtn").addEventListener("click", function(){ document.getElementById("custForm").classList.toggle("hidden"); });
+  document.getElementById("cancelCust").addEventListener("click", function(){ document.getElementById("custForm").classList.add("hidden"); });
+  document.getElementById("custForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if (!perms().editCustomers) return;
+    var f = e.target, fd = new FormData(f);
+    var name = (fd.get("name") || "").trim(); if (!name) return;
+    state.customers.push({ id: nextId("C", state.customers, 0).replace(/C-(\d+)/, function(_, n){ return "C-" + String(n).padStart(3,"0"); }),
+      name: name, contact: fd.get("contact"), phone: fd.get("phone"), city: fd.get("city"), gstin: (fd.get("gstin")||"").toUpperCase(), segment: fd.get("segment"), docs: [] });
+    f.reset(); f.classList.add("hidden"); commit("Customer added");
+  });
+
+  document.getElementById("addQuoteBtn").addEventListener("click", function(){
+    var sel = document.querySelector('#quoteForm select[name="customerId"]');
+    sel.innerHTML = state.customers.map(function(c){ return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join("");
+    document.querySelector('#quoteForm input[name="date"]').value = iso(new Date());
+    document.getElementById("quoteForm").classList.toggle("hidden");
+  });
+  document.getElementById("cancelQuote").addEventListener("click", function(){ document.getElementById("quoteForm").classList.add("hidden"); });
+  document.getElementById("quoteForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if (!perms().editQuotes) return;
+    var f = e.target, fd = new FormData(f);
+    state.quotations.push({ id: nextId("QT", state.quotations, 2600), customerId: fd.get("customerId"), desc: fd.get("desc"),
+      value: Number(fd.get("value")), date: fd.get("date"), followup: fd.get("followup"), status: "Open", owner: state.role });
+    f.reset(); f.classList.add("hidden"); commit("Quotation added");
+  });
+
+  document.body.addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    var d = b.dataset;
+    if (d.adddoc && perms().editCustomers) { customer(d.adddoc).docs.push(d.doc); commit(d.doc + " attached"); }
+    if (d.followed && perms().editQuotes) { var q1 = quote(d.followed); q1.status = "Follow-up"; q1.followup = daysAhead(3); commit(q1.id + " follow-up logged; next follow-up in 3 days"); }
+    if (d.won && perms().editQuotes) {
+      var q2 = quote(d.won); q2.status = "Won";
+      if (!state.orders.some(function(o){ return o.quoteId === q2.id; })) {
+        state.orders.push({ id: nextId("ORD", state.orders, 100), quoteId: q2.id, proforma: "", proformaDate: "", po: "", poDate: "", advanceRequired: Math.round(q2.value * 0.5), advanceReceived: 0, deliveryDue: daysAhead(30) });
+      }
+      commit(q2.id + " marked won — order tracker entry created");
+    }
+    if (d.lost && perms().editQuotes) { quote(d.lost).status = "Lost"; commit(d.lost + " marked lost"); }
+    if (d.proforma && perms().editOrders) { var o1 = state.orders.find(function(o){ return o.id === d.proforma; }); o1.proforma = "PI-" + (920 + state.orders.indexOf(o1)); o1.proformaDate = iso(new Date()); commit("Proforma issued for " + o1.id); }
+    if (d.po && perms().editOrders) {
+      var po = prompt("Enter customer PO number:"); if (!po) return;
+      var o2 = state.orders.find(function(o){ return o.id === d.po; }); o2.po = po.trim(); o2.poDate = iso(new Date()); commit("PO recorded for " + o2.id);
+    }
+    if (d.adv && perms().editOrders) {
+      var o3 = state.orders.find(function(o){ return o.id === d.adv; });
+      var amt = prompt("Advance amount received (₹):", String(o3.advanceRequired - o3.advanceReceived)); if (amt === null) return;
+      var n = Number(amt); if (!(n > 0)) { toast("Enter a valid amount"); return; }
+      o3.advanceReceived = Math.min(o3.advanceRequired, o3.advanceReceived + n); commit("Advance recorded for " + o3.id + " — status: " + orderStatus(o3));
+    }
+    if (d.genwo && (perms().editWO || state.role === "Sales")) {
+      var o4 = state.orders.find(function(o){ return o.id === d.genwo; });
+      if (!orderConfirmed(o4) || woFor(o4.id)) return;
+      var q4 = quote(o4.quoteId);
+      state.workOrders.push({ id: nextId("WO", state.workOrders, 500), orderId: o4.id, item: q4 ? q4.desc : "", qty: "", stage: "Pending", created: iso(new Date()) });
+      commit("Work order generated for PO " + o4.po);
+    }
+  });
+  document.body.addEventListener("change", function(e){
+    var s = e.target;
+    if (s.dataset && s.dataset.stage && perms().editWO) {
+      var w = state.workOrders.find(function(x){ return x.id === s.dataset.stage; }); w.stage = s.value; commit(w.id + " → " + w.stage);
+    }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
