@@ -8,6 +8,12 @@ Every folder below contains runnable code and automated tests you can execute lo
 
 ## Live Demos
 
+### 7. [Docker + Self-Hosted n8n + Website Audit Microservice (Phase 1 PoC)](./vps-audit-microservice/)
+**Business outcome:** Deploy an isolated website speed, WCAG, and vendor audit microservice + sub-60-second inbound speed-to-lead router on an existing VPS with zero downtime on live apps.
+- `docker-compose.yml` on isolated `cq_net` with strict `127.0.0.1` bindings, 5.0 GB total `mem_limit` cap, `shm_size: "1gb"`, and `--disable-dev-shm-usage`, plus non-disruptive `nginx-vhosts.conf` and PostgreSQL 16 `schema.sql`.
+- `audit_service.py` implements mandatory SSRF CIDR/DNS hardening (HTTP 400), 3 scans/IP/hour rate limiting (HTTP 429), high-priority preemption with `< 1.5 GB` RAM batch pause, daily API spend circuit breakers, legacy legal vendor/overlay/pre-consent tracker detection, HTML scorecard rendering, and HMAC + strict `sms_consent === true` Twilio routing.
+- **Verified:** 8/8 automated tests passing (`python3 test_audit_service.py`), Python standard library only.
+
 ### 1. [MS Access to SQL Server Migration & Validation](./access-to-sqlserver-migration/)
 **Business outcome:** Migrate legacy MS Access tables and management reports to SQL Server without silent row drops, broken dates, or duplicate records.
 - Generates production T-SQL (`CREATE TABLE`, foreign keys, indexes, and recreated management `CREATE VIEW` reports).

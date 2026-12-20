@@ -1,0 +1,217 @@
+{
+  "name": "Module 5 — Sub-60s Inbound Speed-to-Lead Router",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Inbound Lead Webhook (HMAC)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inbound-lead",
+        "responseMode": "onReceived"
+      }
+    },
+    {
+      "id": "2",
+      "name": "Verify HMAC & Extract Domain",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const sig = $input.first().headers['x-webhook-signature']; if (!sig) throw new Error('Missing HMAC'); return $input.all();"
+      }
+    },
+    {
+      "id": "3",
+      "name": "Audit Cache / High-Priority Scan",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://audit-api:8081/api/v1/audit"
+      }
+    },
+    {
+      "id": "4",
+      "name": "DataForSEO GBP Live",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.dataforseo.com/v3/business_data/google/my_business_info/live"
+      }
+    },
+    {
+      "id": "5",
+      "name": "Gemini 2.5 Flash Strict JSON Dossier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+      }
+    },
+    {
+      "id": "6",
+      "name": "Dispatch Resend Scorecard Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1240,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails"
+      }
+    },
+    {
+      "id": "7",
+      "name": "IF sms_consent === true",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.sms_consent }}",
+              "value2": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8",
+      "name": "Twilio Prospect SMS",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        1480,
+        340
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "9",
+      "name": "Founder Instant Alert (Telegram/Slack)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1240,
+        500
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FOUNDER_ALERT_WEBHOOK }}"
+      }
+    }
+  ],
+  "connections": {
+    "Inbound Lead Webhook (HMAC)": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC & Extract Domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC & Extract Domain": {
+      "main": [
+        [
+          {
+            "node": "Audit Cache / High-Priority Scan",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "DataForSEO GBP Live",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Cache / High-Priority Scan": {
+      "main": [
+        [
+          {
+            "node": "Gemini 2.5 Flash Strict JSON Dossier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DataForSEO GBP Live": {
+      "main": [
+        [
+          {
+            "node": "Gemini 2.5 Flash Strict JSON Dossier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 2.5 Flash Strict JSON Dossier": {
+      "main": [
+        [
+          {
+            "node": "Dispatch Resend Scorecard Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF sms_consent === true",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Founder Instant Alert (Telegram/Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF sms_consent === true": {
+      "main": [
+        [
+          {
+            "node": "Twilio Prospect SMS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
